@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi carrito con presupuesto</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f9;--card:#fff;--ink:#1d1d2b;--mute:#5b6472;--accent:#0d4fa0;--on:#1d1d2b;--warn:#a85d00;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1626;--card:#14233a;--ink:#eef4ff;--mute:#a7b8d0;--accent:#3cc8e8;--on:#1d1d2b;--warn:#ffb454;--bad:#ff8a80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1626;--card:#14233a;--ink:#eef4ff;--mute:#a7b8d0;--accent:#3cc8e8;--on:#1d1d2b;--warn:#ffb454;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+h1{font-size:1.25rem;margin:0 0 12px;padding:14px 16px;background:#05aed3;color:#fff;border-top:8px solid #0d4fa0;border-radius:12px}
+h2{font-size:1rem;margin:20px 0 8px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--card);border-radius:16px;padding:16px;border:5px solid #ffde00}
+#total{font-size:2.4rem;font-weight:800;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;margin:8px 0}
+#fill{height:100%;width:0;background:var(--accent)}
+input,button{font:inherit;border-radius:10px;border:1px solid var(--mute);padding:10px;background:var(--card);color:var(--ink)}
+button{background:#ffde00;color:var(--on);border:0;font-weight:700;cursor:pointer}
+#budget{width:130px}
+.row{display:flex;gap:8px;align-items:center}
+.row input.grow{flex:1;min-width:0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);padding:8px 12px;border-radius:10px;margin-bottom:6px}
+small{color:var(--mute)}
+.top{padding:8px 12px;border-width:3px}#total{font-size:1.6rem}.bar{height:8px;margin:4px 0}#budget{padding:4px 8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Mi carrito con presupuesto</h1>
+<nav class="row" style="margin-bottom:10px;flex-wrap:wrap"><button type="button" data-tab="tabCart">Carrito</button><button type="button" data-tab="tabList">Lista</button><button type="button" data-tab="tabOff">Ofertas</button><button type="button" data-tab="tabHist">Historial</button></nav>
+<div id="tabCart">
+<section class="top">
+<label class="row">Presupuesto RD$ <input id="budget" type="number" inputmode="numeric" min="0" value="2000"></label>
+<div id="total"></div>
+<div class="bar"><div id="fill"></div></div>
+<div id="msg" role="status"></div>
+</section>
+<h2>Escanear</h2>
+<p><button id="cam" type="button" style="width:100%;font-size:1.35rem;padding:18px">Escanear con la cámara</button></p>
+<p><label><input type="checkbox" id="only"> Solo consultar precio</label></p>
+<div id="precio" role="status" style="font-size:2rem;font-weight:800;text-align:center;margin:8px 0"></div>
+<div id="reader"></div>
+<small id="err" role="status"></small>
+
+<h2>En tu carrito</h2>
+<ul id="cart"></ul>
+<p><button type="button" id="sum">Resumen para la caja</button></p>
+<div id="resumen" hidden><ul id="rl"></ul><p><strong id="rt"></strong></p><button type="button" id="fin">Finalizar compra</button></div>
+<h2>Producto por libra</h2>
+<form class="row" id="weigh" style="flex-wrap:wrap">
+<select id="item" aria-label="Producto por libra" style="font:inherit;padding:10px;border-radius:10px;max-width:100%"></select>
+<input id="lb" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="Libras" aria-label="Peso en libras" style="width:100px">
+<button>Agregar peso</button>
+</form>
+<p><small id="est"></small></p>
+<p><button id="reset" type="button">Vaciar carrito</button></p>
+
+<details style="margin-top:16px"><summary>Escribir código (pruebas)</summary>
+<form class="row" id="form">
+<input class="grow" id="code" inputmode="numeric" placeholder="Código de barras" aria-label="Código del producto">
+<button>Agregar</button>
+</form>
+<p><button id="sim" type="button">Simular escaneo</button></p>
+</details>
+
+</div>
+<div id="tabList" hidden><h2>Lista de compras</h2><form id="lf" class="row"><input id="li" class="grow" required placeholder="Ej.: arroz"><button>Añadir</button></form><ul id="list"></ul></div>
+<div id="tabOff" hidden><h2>Ofertas (ejemplos)</h2><ul id="offs"></ul></div>
+<div id="tabHist" hidden><h2>Historial</h2><p id="month"></p><ul id="hist"></ul></div>
+<div id="tabInv" hidden>
+<h2>Panel del supermercado (demo)</h2>
+<p id="stats"></p>
+<form id="of" class="row" style="flex-wrap:wrap;margin-bottom:10px"><input id="oc" type="number" required placeholder="Código en oferta"><input id="op" type="number" min="0" step="0.01" required placeholder="Precio oferta (0 quita)"><button>Guardar oferta</button></form>
+<h2>Inventario de productos</h2>
+<form id="pf" class="row" style="flex-wrap:wrap;margin-bottom:10px">
+<input id="pc" type="number" min="1" step="1" required placeholder="Código">
+<input id="pn" required placeholder="Nombre">
+<input id="pp" type="number" min="0.01" step="0.01" required placeholder="Precio RD$">
+<button>Guardar producto</button>
+</form>
+<ul id="catalog"></ul>
+</div>
+<p><small>Demostración no oficial. Precios de referencia tomados de sirena.do (los de por libra son inventados). Los códigos 201 a 220 son internos.</small></p>
+<p style="text-align:center;margin-top:32px"><button type="button" data-tab="tabInv" style="background:none;color:var(--mute);font-weight:400;text-decoration:underline">Acceso empleados</button></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const P=[[201, "Café Santo Domingo 1 lb", 395], [202, "Café Wala 400 g", 330], [203, "Café Wala 200 g", 175], [204, "Café Pilón 200 g", 180], [205, "Azúcar crema Wala 5 lb", 157], [206, "Azúcar refinada Wala 5 lb", 180], [207, "Arroz Wala Premium 10 lb", 359], [208, "Arroz Wala Premium 5 lb", 179], [209, "Arroz Selecto Wala 10 lb", 339], [210, "Arroz Campos Premium 5 lb", 245], [211, "Arroz La Garza 10 lb", 475], [212, "Aceite soya Wala 64 oz", 265], [213, "Aceite soya Crisol 64 oz", 268], [214, "Aceite canola Mas Crisol 64 oz", 290], [215, "Aceite oliva Wala 250 ml", 179], [216, "Leche entera Wala 1 L", 59], [217, "Leche entera Rica Listamilk 1 L", 78], [218, "Leche evaporada Carnation 312 g", 65], [219, "Huevos grandes Wala 30 und", 209], [220, "Vinagre blanco Wala 1 gal", 110]];
+const $=id=>document.getElementById(id);
+const money=n=>"RD$"+n.toLocaleString("es-DO");
+let cart={},weighed=[];
+const W=[["Pollo",85],["Res",190],["Queso",260],["Tomate",45],["Cebolla",60]];
+function el(text,btn,fn){const li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");s.textContent=text;b.textContent=btn;b.type="button";b.onclick=fn;li.append(s,b);return li}
+function add(c){const p=P.find(x=>x[0]===c);if(!p){if(!Number.isSafeInteger(c)||c<=0){$("err").textContent="Código no válido.";return}const n=prompt("Producto nuevo ("+c+"). Nombre:");if(!n)return;const v=Number(prompt("Precio en RD$:"));if(!(v>0)){$("err").textContent="Precio no válido. Escanea de nuevo.";return}const np=[c,n,v];P.push(np);try{const x=JSON.parse(localStorage.getItem("productos-v1"))||[];x.push(np);localStorage.setItem("productos-v1",JSON.stringify(x))}catch(e){}add(c);return}if($("only").checked){$("err").textContent="";$("precio").textContent=p[1]+": "+money(price(p));return}$("precio").textContent="";$("err").textContent="Agregado: "+p[1];cart[c]=(cart[c]||0)+1;draw()}
+const KEY="carrito-v1";
+function get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let offers=get("ofertas-v1",{201:365,213:249}),list=get("lista-v1",[]),hist=get("historial-v1",[]),unlocked=false;
+function price(p){const o=offers[p[0]];return o>0&&o<p[2]?o:p[2]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({cart,weighed,budget:$("budget").value}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;cart=d.cart||{};weighed=d.weighed||[];$("budget").value=d.budget??2000}catch(e){}}
+$("reset").onclick=()=>{if($("reset").dataset.sure){cart={};weighed=[];$("err").textContent="";delete $("reset").dataset.sure;$("reset").textContent="Vaciar carrito";draw()}else{$("reset").dataset.sure="1";$("reset").textContent="Toca otra vez para vaciar";setTimeout(()=>{delete $("reset").dataset.sure;$("reset").textContent="Vaciar carrito"},3000)}};
+function draw(){
+save();
+let t=0;$("cart").replaceChildren();
+for(const [c,q] of Object.entries(cart)){const p=P.find(x=>x[0]==c);if(!p){delete cart[c];continue}t+=price(p)*q;$("cart").append(el(q+" × "+p[1]+", "+money(price(p)*q),"Quitar",()=>{if(--cart[c]<1)delete cart[c];draw()}))}
+let est=0;
+weighed.forEach((w,i)=>{t+=w.price;est+=w.price;$("cart").append(el(w.name+", "+w.lb+" lb (estimado), "+money(w.price),"Quitar",()=>{weighed.splice(i,1);draw()}))});
+$("est").textContent=est?"Del total, "+money(est)+" es estimado. La caja confirma el peso.":"";
+if(!t)$("cart").textContent="Escanea tu primer producto.";
+const b=Number($("budget").value)||0,r=b?t/b:0;
+const color=r>1?"var(--bad)":r>=.8?"var(--warn)":"var(--accent)";
+$("total").textContent=money(t);
+$("fill").style.width=Math.min(r*100,100)+"%";$("fill").style.background=color;
+$("msg").style.color=color;
+$("msg").textContent=!b?"Escribe tu presupuesto.":r>1?"Te pasaste por "+money(t-b):r>=.8?"Cuidado: te quedan "+money(b-t):"Te quedan "+money(b-t);
+}
+$("form").onsubmit=e=>{e.preventDefault();add(Number($("code").value));$("code").value=""};
+$("sim").onclick=()=>add(P[Math.floor(Math.random()*P.length)][0]);
+$("budget").oninput=draw;
+W.forEach((w,i)=>$("item").add(new Option(w[0]+", "+money(w[1])+"/lb",i)));
+$("weigh").onsubmit=e=>{e.preventDefault();const w=W[$("item").value],lb=Number($("lb").value);if(!(lb>0))return;weighed.push({name:w[0],lb,price:Math.round(w[1]*lb*100)/100});$("lb").value="";draw()};
+function upsert(p){const i=P.findIndex(x=>x[0]===p[0]);if(i<0)P.push(p);else P[i]=p}
+try{(JSON.parse(localStorage.getItem("productos-v1"))||[]).forEach(upsert)}catch(e){}
+function renderInv(){$("catalog").replaceChildren(...P.map(p=>el(p[1]+", "+money(p[2])+" ("+p[0]+")","Editar",()=>{$("pc").value=p[0];$("pn").value=p[1];$("pp").value=p[2];$("pn").focus()})))}
+$("pf").onsubmit=e=>{e.preventDefault();const p=[Number($("pc").value),$("pn").value.trim(),Number($("pp").value)];upsert(p);try{const x=(JSON.parse(localStorage.getItem("productos-v1"))||[]).filter(y=>y[0]!==p[0]);x.push(p);localStorage.setItem("productos-v1",JSON.stringify(x))}catch(err){}$("pf").reset();renderInv();draw()};
+const norm=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function renderList(){const names=Object.keys(cart).map(c=>P.find(x=>x[0]==c)).filter(Boolean).map(p=>p[1]).concat(weighed.map(w=>w.name)).map(norm);
+$("list").replaceChildren(...list.map((t,i)=>{const done=names.some(n=>n.includes(norm(t))),off=P.some(p=>price(p)<p[2]&&norm(p[1]).includes(norm(t)));return el((done?"✅ ":"⬜ ")+t+(off&&!done?" (hay oferta)":""),"Quitar",()=>{list.splice(i,1);put("lista-v1",list);renderList()})}))}
+$("lf").onsubmit=e=>{e.preventDefault();const t=$("li").value.trim();if(t){list.push(t);put("lista-v1",list)}$("li").value="";renderList()};
+function renderOff(){const o=P.filter(p=>price(p)<p[2]);$("offs").replaceChildren(...o.map(p=>el(p[1]+": antes "+money(p[2])+", ahora "+money(price(p)),"Agregar",()=>{const c=$("only").checked;$("only").checked=false;add(p[0]);$("only").checked=c})));if(!o.length)$("offs").textContent="No hay ofertas."}
+function renderHist(){const m=new Date().toISOString().slice(0,7);$("month").textContent="Este mes: "+money(hist.filter(h=>h.date.startsWith(m)).reduce((a,h)=>a+h.total,0));$("hist").replaceChildren(...hist.map((h,i)=>el(new Date(h.date).toLocaleDateString("es-DO")+": "+money(h.total)+", "+h.items.length+" líneas","Borrar",()=>{hist.splice(i,1);put("historial-v1",hist);renderHist()})))}
+function stats(){$("stats").textContent=P.length+" productos, "+Object.values(offers).filter(v=>v>0).length+" ofertas, "+hist.length+" compras en este teléfono."}
+$("of").onsubmit=e=>{e.preventDefault();const c=Number($("oc").value),v=Number($("op").value),p=P.find(x=>x[0]===c);if(!p||v>=p[2]){alert("Usa un código existente y un precio menor al normal.");return}offers[c]=v;put("ofertas-v1",offers);$("of").reset();stats();draw()};
+function total(){let t=weighed.reduce((a,w)=>a+w.price,0);for(const [c,q] of Object.entries(cart)){const p=P.find(x=>x[0]==c);if(p)t+=price(p)*q}return Math.round(t*100)/100}
+function lines(){return [...$("cart").querySelectorAll("span")].map(x=>x.textContent)}
+$("only").onchange=()=>{$("precio").textContent=""};
+$("sum").onclick=()=>{$("resumen").hidden=!$("resumen").hidden;$("rl").replaceChildren(...lines().map(t=>{const l=document.createElement("li");l.textContent=t;return l}));$("rt").textContent="Total estimado: "+money(total())};
+$("fin").onclick=()=>{if(!total()||!confirm("¿Guardar en el historial y vaciar el carrito?"))return;hist.unshift({date:new Date().toISOString(),total:total(),items:lines()});put("historial-v1",hist);cart={};weighed=[];$("resumen").hidden=true;draw()};
+function show(id){if(id==="tabInv"&&!unlocked){if(prompt("PIN de demostración (1234):")!=="1234")return;unlocked=true}
+for(const t of ["tabCart","tabList","tabOff","tabHist","tabInv"])$(t).hidden=t!==id;
+if(id!=="tabCart")stopCam();$("resumen").hidden=true;
+({tabList:renderList,tabOff:renderOff,tabHist:renderHist,tabInv:()=>{renderInv();stats()}})[id]?.()}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>show(b.dataset.tab));
+load();
+draw();
+let scanner=null,busy=false;
+async function stopCam(){if(!scanner)return;const s=scanner;scanner=null;try{await s.stop();s.clear()}catch(e){}$("cam").textContent="Escanear con la cámara"}
+$("cam").onclick=async()=>{
+if(busy)return;busy=true;
+try{
+if(scanner){await stopCam();return}
+if(!window.Html5Qrcode){$("err").textContent="No cargó el lector. Revisa tu internet.";return}
+const F=Html5QrcodeSupportedFormats;const s=new Html5Qrcode("reader",{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});let last="",seen=0;
+await s.start({facingMode:"environment"},{fps:20,qrbox:{width:260,height:140}},async code=>{const now=Date.now(),same=code===last&&now-seen<1500;last=code;seen=now;if(same)return;const c=Number(code);if(navigator.vibrate)navigator.vibrate(80);if(!P.some(x=>x[0]===c))await stopCam();add(c)});
+scanner=s;$("cam").textContent="Cerrar cámara";
+}catch(e){$("err").textContent="No se pudo abrir la cámara. Da permiso y usa una dirección https."}
+finally{busy=false}
+};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
